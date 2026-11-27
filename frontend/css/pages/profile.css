@@ -1,0 +1,190 @@
+/* pages\profile.css */
+
+.profile-main {
+  max-width: 900px;
+}
+
+.profile-card {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px;
+  background: #f1f0eb;
+  border-radius: 5px;
+  padding: 22px;
+}
+
+.profile-avatar {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  background: #e9e7e1;
+  font: 23px var(--display);
+}
+
+.profile-name {
+  font: 30px var(--display);
+  font-family: var(--display);
+  font-weight: 700;
+}
+
+.role-badge {
+  font: 14px var(--hand);
+  color: var(--muted);
+  margin-left: 8px;
+}
+
+.profile-meta {
+  font: 13px var(--hand);
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.profile-level {
+  text-align: right;
+}
+
+.profile-level b {
+  display: block;
+  font: 15px var(--hand);
+}
+
+.profile-level span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.xp-track {
+  grid-column: 2/4;
+  height: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.xp-fill {
+  height: 100%;
+  background: var(--ink);
+}
+
+.profile-block {
+  margin-top: 42px;
+}
+
+.profile-block-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.profile-block-heading h2 {
+  font-size: 30px;
+  margin: 0;
+}
+
+.profile-block-heading span {
+  font: 13px var(--hand);
+  color: var(--muted);
+}
+
+.characters-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.character-card {
+  padding: 15px 0;
+}
+
+.character-card h3 {
+  font: 24px var(--display);
+  margin: 0 0 5px;
+  font-weight: 400;
+}
+
+.character-card p {
+  font: 13px var(--hand);
+  color: var(--muted);
+  margin: 0;
+}
+
+.profile-empty {
+  padding: 22px 0;
+  color: var(--muted);
+  font-size: 13px;
+  grid-column: 1/-1;
+}
+
+.characters-grid > .profile-empty {
+  font-size: 17px;
+}
+
+.create-character {
+  margin-top: 14px;
+}
+
+.login-prompt {
+  background: #f1f0eb;
+  border-radius: 5px;
+  padding: 28px;
+}
+
+.login-prompt h2 {
+  font: 36px var(--display);
+  margin: 0 0 8px;
+}
+
+.login-prompt p {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 0 0 20px;
+}
+
+.notes-list {
+  font-weight: 400;
+  display: grid;
+  gap: 10px;
+}
+
+.note-card p {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.profile-sessions {
+  display: grid;
+  gap: 10px;
+}
+
+.profile-session {
+  padding: 15px;
+  border-radius: 5px;
+  background: #f1f0eb;
+}
+
+.profile-session h3 {
+  margin: 0;
+  font: 22px var(--display);
+}
+
+.profile-session p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font: 13px var(--hand);
+}
+
+.character-card,
+.profile-empty {
+  background: #f1f0eb;
+  border-radius: 5px;
+  padding: 15px;
+}
+
+.note-card {
+  background: #f1f0eb;
+  border-radius: 5px;
+  padding: 16px;
+}

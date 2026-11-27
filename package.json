@@ -1,0 +1,7 @@
+{
+  "name": "arcanedice",
+  "private": true,
+  "scripts": {
+    "dev": "node ./dev.js"
+  }
+}

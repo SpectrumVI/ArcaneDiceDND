@@ -1,0 +1,181 @@
+/* pages\home.css */
+
+.hero {
+  position: relative;
+  min-height: 500px;
+  padding-block: 105px 85px;
+  display: flex;
+  align-items: center;
+}
+
+.hero-copy {
+  position: relative;
+  z-index: 1;
+  max-width: 740px;
+}
+
+.hero-wizard {
+  position: absolute;
+  top: 370px;
+  right: -20px;
+  width: min(23%, 270px);
+  height: auto;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+.hero h1,
+.page-intro h1 {
+  font: clamp(58px, 8vw, 108px)/0.94 var(--display);
+  letter-spacing: -0.035em;
+  margin: 24px 0 22px;
+  font-weight: 400;
+}
+
+.hero-lede {
+  max-width: 540px;
+  color: #5e5c57;
+  font-size: 16px;
+  line-height: 1.8;
+  margin: 0;
+}
+
+.hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 30px;
+}
+
+.hero-note {
+  font: 14px var(--hand);
+  color: var(--muted);
+  margin: 34px 0 0;
+}
+
+.hero-note strong {
+  color: var(--ink);
+  font-family: var(--display);
+  font-weight: 700;
+}
+
+.section {
+  padding-top: 76px;
+}
+
+.section-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 27px;
+}
+
+.section-heading h2,
+.beginner-band h2,
+.profile-block-heading h2 {
+  font: 36px/1.1 var(--display);
+  font-weight: 400;
+  margin: 8px 0 0;
+}
+
+.popular-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+}
+
+.popular-card {
+  background: #f1f0eb;
+  border-radius: 5px;
+  padding: 16px;
+  transition: background-color 0.15s;
+}
+
+.card-kicker {
+  font: 14px var(--hand);
+  color: var(--muted);
+}
+
+.popular-list {
+  margin-top: 13px;
+}
+
+.popular-list-row {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 8px;
+  padding: 7px 0;
+  font-size: 12px;
+  padding-block: 8px;
+}
+
+.popular-name {
+  font-size: 14px;
+}
+
+.popular-views {
+  grid-column: 2;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.sessions-preview {
+  padding-bottom: 76px;
+}
+
+.session-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 28px;
+}
+
+.session-teaser {
+  padding: 17px 0;
+}
+
+.teaser-date {
+  font: 13px var(--hand);
+  color: var(--muted);
+}
+
+.session-teaser h3 {
+  font: 25px/1.2 var(--display);
+  font-weight: 400;
+  margin: 12px 0 4px;
+}
+
+.session-teaser p {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0;
+}
+
+.beginner-band {
+  padding-block: 30px 48px;
+  background: #f1f0eb;
+  border-radius: 5px;
+  padding: 30px;
+  margin-bottom: 76px;
+}
+
+.beginner-band h2 {
+  font-size: 42px;
+  margin-block: 10px 15px;
+}
+
+.beginner-copy {
+  max-width: 560px;
+  color: var(--muted);
+  margin: 0 0 24px;
+}
+
+.popular-card:hover {
+  background: #ebe9e3;
+}
+
+.hero h1,
+.page-intro h1 {
+  font-family: var(--display);
+  font-weight: 700;
+}

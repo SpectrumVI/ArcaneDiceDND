@@ -1,0 +1,209 @@
+/* responsive.css */
+
+@media (max-width: 800px) {
+  .nav-links {
+    gap: 18px;
+  }
+  .popular-grid,
+  .directory-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .guild-toolbar {
+    align-items: start;
+    flex-direction: column;
+  }
+  .session-preview-grid {
+    gap: 18px;
+  }
+  .directory-tools {
+    align-items: start;
+    flex-direction: column;
+  }
+  .search-box {
+    width: 100%;
+  }
+  .tabs {
+    flex-wrap: wrap;
+  }
+  .footer-inner {
+    padding-block: 18px;
+  }
+}
+
+@media (max-width: 560px) {
+  .shell,
+  .header-inner {
+    width: calc(100% - 36px);
+  }
+  .site-header {
+    min-height: 66px;
+  }
+  .nav-links {
+    display: none;
+    position: absolute;
+    top: 65px;
+    left: 0;
+    right: 0;
+    margin: 0;
+    padding: 16px 18px;
+    background: var(--paper);
+    z-index: 10;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .nav-links.open {
+    display: flex;
+  }
+  .menu-toggle {
+    display: block;
+  }
+  .header-actions {
+    gap: 12px;
+  }
+  .header-login,
+  .profile-link,
+  .menu-toggle {
+    font-size: 13px;
+  }
+  .brand {
+    font-size: 24px;
+  }
+  .hero {
+    min-height: 440px;
+    padding-block: 72px 60px;
+  }
+  .hero h1 {
+    font-size: clamp(40px, 11vw, 54px);
+  }
+  .hero-lede {
+    font-size: 14px;
+  }
+  .hero-actions {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 9px;
+    max-width: 260px;
+  }
+  .hero-actions .button {
+    width: 100%;
+  }
+  .hero-note {
+    margin-top: 25px;
+  }
+  .section {
+    padding-top: 55px;
+  }
+  .section-heading {
+    align-items: start;
+    flex-direction: column;
+    margin-bottom: 19px;
+  }
+  .section-heading h2 {
+    font-size: 31px;
+  }
+  .popular-grid,
+  .directory-grid,
+  .guild-grid,
+  .session-preview-grid,
+  .characters-grid {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+  .popular-card {
+    padding: 13px 0;
+  }
+  .session-preview-grid {
+    gap: 8px;
+  }
+  .beginner-band {
+    margin-bottom: 52px;
+  }
+  .beginner-band h2 {
+    font-size: 34px;
+  }
+  .page-main {
+    padding-block: 58px 70px;
+  }
+  .page-intro {
+    margin-bottom: 32px;
+  }
+  .page-intro h1 {
+    font-size: clamp(50px, 13vw, 68px);
+  }
+  .directory-tools {
+    gap: 12px;
+  }
+  .tabs {
+    gap: 16px;
+  }
+  .results-meta {
+    font-size: 11px;
+  }
+  .guild-intro {
+    align-items: start;
+    flex-direction: column;
+  }
+  .guild-intro .button {
+    width: 100%;
+  }
+  .guild-toolbar {
+    padding-block: 14px;
+  }
+  .filter-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    width: 100%;
+  }
+  .session-card-top {
+    flex-direction: column;
+  }
+  .session-card-bottom {
+    align-items: start;
+    flex-direction: column;
+  }
+  .session-card-bottom .button {
+    width: 100%;
+  }
+  .profile-card {
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 12px;
+  }
+  .profile-level {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
+  .xp-track {
+    grid-column: 1 / -1;
+  }
+  .footer-inner {
+    padding-block: 22px;
+  }
+  .modal {
+    padding: 20px;
+  }
+}
+
+@media (max-width: 720px) {
+  .hero {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .hero-wizard {
+    position: relative;
+    top: auto;
+    right: auto;
+    width: min(250px, 52vw);
+    max-height: 320px;
+    align-self: flex-end;
+    margin: 8px 0 -30px auto;
+  }
+}
+
+@media (max-width: 560px) {
+  .hero-wizard {
+    width: min(190px, 54vw);
+    max-height: 250px;
+  }
+}
