@@ -4,14 +4,21 @@ const crypto = require('node:crypto');
 const { URL } = require('node:url');
 
 const PORT = Number(process.env.PORT || 3001);
-const JWT_SECRET = process.env.JWT_SECRET || 'arcanedice-demo-secret-change-with-env';
+const JWT_SECRET =
+  process.env.JWT_SECRET ||
+  (process.env.NODE_ENV === 'production' ? '' : crypto.randomBytes(32).toString('base64url'));
+if (Buffer.byteLength(JWT_SECRET, 'utf8') < 32)
+  throw new Error('Задай JWT_SECRET длиной не менее 32 байт.');
 const users = new Map();
 const characters = new Map();
-const applications = new Set();
+const applications = [];
+const supportTickets = [];
 const notes = [];
 const now = Date.now();
 let nextUserId = 1;
-let nextSessionId = 104;
+let nextSessionId = 1;
+let nextApplicationId = 1;
+let nextTicketId = 1;
 
 const directory = {
   races: [
@@ -23,7 +30,6 @@ const directory = {
         'Народ древней магии, тонких чувств и долгой памяти. Эльфы видят красоту там, где другие проходят мимо.',
       fullText:
         'Эльфы - древний народ, связанный с магией и природой. Они ценят мастерство, музыку и свободу. Их долгие жизни дают время увидеть, как меняются целые эпохи.',
-      views: 248,
       stats: { speed: '30 футов', senses: 'Тёмное зрение' },
     },
     {
@@ -34,7 +40,6 @@ const directory = {
         'Стойкие мастера камня и металла, которые держат слово так же крепко, как щит.',
       fullText:
         'Дварфы ценят мастерство, верность семье и качество работы. Их общины часто строят под горами и берегут память о предках.',
-      views: 196,
     },
     {
       id: 'tiefling',
@@ -44,7 +49,6 @@ const directory = {
         'Наследники древнего договора. Рога и хвост - лишь часть истории, которую они пишут сами.',
       fullText:
         'Тифлинги несут в себе след древней связи с нижними планами, но сами определяют, кем стать.',
-      views: 173,
     },
     {
       id: 'halfling',
@@ -52,14 +56,12 @@ const directory = {
       type: 'Раса',
       shortDescription:
         'Отважные, удивительно удачливые и всегда готовые разделить последний пирог.',
-      views: 154,
     },
     {
       id: 'dragonborn',
       name: 'Драконорождённый',
       type: 'Раса',
       shortDescription: 'Драконья кровь, гордая осанка и дыхание, способное изменить ход битвы.',
-      views: 143,
     },
     {
       id: 'human',
@@ -67,7 +69,33 @@ const directory = {
       type: 'Раса',
       shortDescription:
         'Любопытство и амбиции помогают людям найти своё место в любом уголке мира.',
-      views: 132,
+    },
+    {
+      id: 'aasimar',
+      name: 'Аасимар',
+      type: 'Раса',
+      shortDescription:
+        'Наследники небесной силы, чьи дары помогают защищать и поддерживать союзников.',
+    },
+    {
+      id: 'githzerai',
+      name: 'Гитцерай',
+      type: 'Раса',
+      shortDescription:
+        'Народ, закалённый дисциплиной, сосредоточенностью и испытаниями иных миров.',
+    },
+    {
+      id: 'gnome',
+      name: 'Гном',
+      type: 'Раса',
+      shortDescription:
+        'Любознательные мастера и исследователи, которые находят необычные решения.',
+    },
+    {
+      id: 'half-orc',
+      name: 'Полуорк',
+      type: 'Раса',
+      shortDescription: 'Выносливые и решительные герои, которые сами выбирают свой путь.',
     },
   ],
   classes: [
@@ -77,7 +105,6 @@ const directory = {
       type: 'Класс',
       shortDescription:
         'Мастер оружия и тактики. Воин одинаково надёжен на передовой и в решающий момент.',
-      views: 301,
     },
     {
       id: 'wizard',
@@ -85,35 +112,73 @@ const directory = {
       type: 'Класс',
       shortDescription:
         'Исследователь тайной магии, превращающий годы учёбы в одно точное заклинание.',
-      views: 257,
     },
     {
       id: 'rogue',
       name: 'Плут',
       type: 'Класс',
       shortDescription: 'Ловкие руки, ясный ум и привычка оказаться там, где противник не ждёт.',
-      views: 218,
     },
     {
       id: 'cleric',
       name: 'Жрец',
       type: 'Класс',
       shortDescription: 'Сила веры поддерживает союзников и направляет божественную энергию.',
-      views: 177,
     },
     {
       id: 'ranger',
       name: 'Следопыт',
       type: 'Класс',
       shortDescription: 'Путеводная звезда отряда в дикой местности и меткий защитник границ.',
-      views: 166,
     },
     {
       id: 'bard',
       name: 'Бард',
       type: 'Класс',
       shortDescription: 'Музыка, истории и магия слова, способные изменить настроение целого мира.',
-      views: 149,
+    },
+    {
+      id: 'barbarian',
+      name: 'Варвар',
+      type: 'Класс',
+      shortDescription: 'Ярость и стойкость помогают варвару выдержать натиск и защитить отряд.',
+    },
+    {
+      id: 'druid',
+      name: 'Друид',
+      type: 'Класс',
+      shortDescription: 'Связь с природой открывает друиду путь к магии и перемене облика.',
+    },
+    {
+      id: 'monk',
+      name: 'Монах',
+      type: 'Класс',
+      shortDescription: 'Тренировка тела и разума превращает движения монаха в точное оружие.',
+    },
+    {
+      id: 'paladin',
+      name: 'Паладин',
+      type: 'Класс',
+      shortDescription: 'Клятва паладина направляет его силу и помогает оберегать союзников.',
+    },
+    {
+      id: 'sorcerer',
+      name: 'Чародей',
+      type: 'Класс',
+      shortDescription: 'Врождённый источник магии позволяет чародею менять ход столкновения.',
+    },
+    {
+      id: 'warlock',
+      name: 'Колдун',
+      type: 'Класс',
+      shortDescription: 'Силу колдун получает через договор с загадочным покровителем.',
+    },
+    {
+      id: 'artificer',
+      name: 'Изобретатель',
+      type: 'Класс',
+      shortDescription:
+        'Изобретатель соединяет ремесло, инструменты и магию в полезных устройствах.',
     },
   ],
   spells: [
@@ -122,28 +187,24 @@ const directory = {
       name: 'Огненный снаряд',
       type: 'Заклинание',
       shortDescription: 'Искра превращается в точный сгусток пламени и летит к выбранной цели.',
-      views: 292,
     },
     {
       id: 'healing-word',
       name: 'Лечащее слово',
       type: 'Заклинание',
       shortDescription: 'Короткая молитва возвращает союзнику силы на расстоянии.',
-      views: 240,
     },
     {
       id: 'mage-hand',
       name: 'Волшебная рука',
       type: 'Заклинание',
       shortDescription: 'Полупрозрачная ладонь помогает достать предмет или проверить ловушку.',
-      views: 201,
     },
     {
       id: 'shield',
       name: 'Щит',
       type: 'Заклинание',
       shortDescription: 'Магический барьер возникает в нужное мгновение и отклоняет удар.',
-      views: 190,
     },
   ],
   rules: [
@@ -153,7 +214,6 @@ const directory = {
       type: 'Правило',
       shortDescription:
         'Что взять с собой, как проходит игровой вечер и почему не нужно готовиться заранее.',
-      views: 266,
     },
     {
       id: 'dice',
@@ -161,68 +221,23 @@ const directory = {
       type: 'Правило',
       shortDescription:
         'Короткое объяснение броска d20, проверок навыков и того, как работает удача.',
-      views: 232,
     },
     {
       id: 'combat',
       name: 'Как проходит бой',
       type: 'Правило',
       shortDescription: 'Порядок хода, действия, перемещение и командная работа в столкновении.',
-      views: 174,
     },
   ],
 };
-const sessions = [
-  {
-    id: 101,
-    title: 'Проклятие Страда',
-    masterName: 'Наталья',
-    masterLevel: 7,
-    date: '2026-12-05T18:00:00',
-    requiredLevel: '1-3',
-    platform: 'Discord',
-    format: 'online',
-    status: 'open',
-    description:
-      'Туман сгущается у ворот Баровии. Ищем отважных героев для атмосферной кампании о выборе, надежде и древнем зле.',
-    slots: 2,
-  },
-  {
-    id: 102,
-    title: 'Тайны старого маяка',
-    masterName: 'Илья',
-    masterLevel: 5,
-    date: '2026-11-29T19:30:00',
-    requiredLevel: '1-5',
-    platform: 'Discord',
-    format: 'online',
-    status: 'open',
-    description:
-      'На побережье снова зажёгся заброшенный маяк. Односессионное приключение для тех, кто любит загадки и море.',
-    slots: 3,
-  },
-  {
-    id: 103,
-    title: 'Последний поезд на север',
-    masterName: 'Мария',
-    masterLevel: 7,
-    date: '2026-12-12T16:00:00',
-    requiredLevel: '5-10',
-    platform: 'Москва',
-    format: 'offline',
-    status: 'open',
-    description:
-      'Поезд идёт сквозь заснеженные земли, а пассажиры один за другим исчезают. Кампания на 3-4 встречи.',
-    slots: 1,
-  },
-];
+const sessions = [];
 
 function send(res, status, data) {
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Access-Control-Allow-Origin': process.env.CORS_ORIGIN || 'http://127.0.0.1:5173',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS',
   });
   res.end(data === null ? '' : JSON.stringify(data));
 }
@@ -273,7 +288,12 @@ function authUser(req) {
     const header = JSON.parse(Buffer.from(encodedHeader, 'base64url').toString('utf8'));
     const payload = JSON.parse(Buffer.from(encodedPayload, 'base64url').toString('utf8'));
     if (header.alg !== 'HS256' || header.typ !== 'JWT') return null;
-    if (!payload.sub || Number(payload.exp) <= Math.floor(Date.now() / 1000)) return null;
+    if (
+      !payload.sub ||
+      !Number.isFinite(Number(payload.exp)) ||
+      Number(payload.exp) <= Math.floor(Date.now() / 1000)
+    )
+      return null;
     return users.get(String(payload.sub)) || null;
   } catch {
     return null;
@@ -297,6 +317,58 @@ function createUser({ username, email, password, role }) {
   users.set(id, user);
   characters.set(id, []);
   return user;
+}
+function isStaff(user) {
+  return user?.role === 'admin' || user?.role === 'operator';
+}
+function bootstrapStaffAccount(role, config = {}, prefix, localDefaults) {
+  const configuredEmail = config.email ?? process.env[`${prefix}_EMAIL`];
+  const configuredPassword = config.password ?? process.env[`${prefix}_PASSWORD`];
+  const hasExplicitCredentials = configuredEmail != null || configuredPassword != null;
+  const email = String(
+    hasExplicitCredentials ? (configuredEmail ?? '') : (localDefaults?.email ?? ''),
+  )
+    .trim()
+    .toLowerCase();
+  const password = String(
+    hasExplicitCredentials ? (configuredPassword ?? '') : (localDefaults?.password ?? ''),
+  );
+  if (!email && !password) return;
+  if (!email || password.length < 12)
+    throw new Error(`${prefix}_EMAIL и ${prefix}_PASSWORD обязательны; пароль — от 12 символов.`);
+  const existing = [...users.values()].find((user) => user.email === email);
+  if (existing) {
+    if (existing.role !== role)
+      throw new Error(`Почта ${email} уже занята учётной записью другой роли.`);
+    return;
+  }
+  createUser({
+    username: String(
+      config.username ?? process.env[`${prefix}_USERNAME`] ?? localDefaults?.username ?? role,
+    ).slice(0, 40),
+    email,
+    password,
+    role,
+  });
+}
+function bootstrapStaff(options = {}) {
+  const localDefaults =
+    process.env.NODE_ENV === 'production'
+      ? {}
+      : {
+          admin: {
+            email: 'admin@arcanedice.local',
+            password: 'ArcaneDiceAdmin-2026!',
+            username: 'Администратор',
+          },
+          operator: {
+            email: 'operator@arcanedice.local',
+            password: 'ArcaneDiceOperator-2026!',
+            username: 'Оператор',
+          },
+        };
+  bootstrapStaffAccount('admin', options.admin, 'ADMIN', localDefaults.admin);
+  bootstrapStaffAccount('operator', options.operator, 'OPERATOR', localDefaults.operator);
 }
 function signIn(res, user) {
   const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
@@ -343,11 +415,11 @@ async function route(req, res) {
         name: { races: 'Расы', classes: 'Классы', spells: 'Заклинания', rules: 'Правила' }[id],
       })),
     );
-  if (method === 'GET' && parts.join('/') === 'directory/popular')
+  if (method === 'GET' && parts.join('/') === 'directory/featured')
     return send(res, 200, {
-      popularRaces: directory.races.slice(0, 3),
-      popularClasses: directory.classes.slice(0, 3),
-      popularSpells: directory.spells.slice(0, 3),
+      featuredRaces: directory.races.slice(0, 3),
+      featuredClasses: directory.classes.slice(0, 3),
+      featuredSpells: directory.spells.slice(0, 3),
     });
   if (method === 'GET' && parts[0] === 'directory' && parts[1] === 'search') {
     const q = (url.searchParams.get('q') || '').toLowerCase();
@@ -366,9 +438,7 @@ async function route(req, res) {
       : send(res, 404, { message: 'Категория не найдена.' });
   if (method === 'GET' && parts[0] === 'directory' && parts.length === 3) {
     const item = findArticle(parts[1], parts[2]);
-    return item
-      ? send(res, 200, { ...item, authorId: item.authorId || 'arcanedice-team' })
-      : send(res, 404, { message: 'Запись не найдена.' });
+    return item ? send(res, 200, item) : send(res, 404, { message: 'Запись не найдена.' });
   }
 
   if (method === 'POST' && parts.join('/') === 'auth/register') {
@@ -434,8 +504,41 @@ async function route(req, res) {
     return send(
       res,
       200,
-      sessions.filter((s) => s.status === 'open'),
+      sessions
+        .filter((session) => session.status === 'open')
+        .map((session) => {
+          const user = authUser(req);
+          const application = applications.find(
+            (entry) => entry.sessionId === session.id && entry.userId === user?.id,
+          );
+          return { ...session, applicationStatus: application?.status || null };
+        }),
     );
+  if (parts.join('/') === 'sessions/applications' && method === 'GET') {
+    const user = requireUser(req, res);
+    if (!user) return;
+    return send(
+      res,
+      200,
+      applications
+        .filter((application) => {
+          const session = sessions.find((item) => item.id === application.sessionId);
+          return (
+            user.role === 'admin' ||
+            (user.role === 'master' && session?.masterId === user.id) ||
+            application.userId === user.id
+          );
+        })
+        .map((application) => {
+          const session = sessions.find((item) => item.id === application.sessionId);
+          return {
+            ...application,
+            sessionTitle: session?.title || 'Удалённая сессия',
+            masterName: session?.masterName || '',
+          };
+        }),
+    );
+  }
   if (parts.join('/') === 'sessions' && method === 'POST') {
     const user = requireUser(req, res);
     if (!user) return;
@@ -458,6 +561,7 @@ async function route(req, res) {
       status: 'open',
       description: String(body.description).slice(0, 1200),
       slots: 4,
+      capacity: 4,
     };
     sessions.unshift(session);
     return send(res, 201, session);
@@ -465,13 +569,184 @@ async function route(req, res) {
   if (parts[0] === 'sessions' && parts[2] === 'apply' && method === 'POST') {
     const user = requireUser(req, res);
     if (!user) return;
-    if (user.role !== 'player') return send(res, 403, { message: 'Подать заявку могут игроки.' });
+    if (!['player', 'master'].includes(user.role))
+      return send(res, 403, { message: 'Заявки могут подавать игроки и мастера.' });
     const session = sessions.find((s) => String(s.id) === parts[1] && s.status === 'open');
     if (!session) return send(res, 404, { message: 'Сессия не найдена.' });
-    const key = `${user.id}:${session.id}`;
-    if (applications.has(key)) return send(res, 409, { message: 'Ты уже отправил заявку.' });
-    applications.add(key);
-    return send(res, 201, { message: 'Заявка отправлена.' });
+    if (session.slots < 1) return send(res, 409, { message: 'Свободных мест больше нет.' });
+    if (session.masterId === user.id)
+      return send(res, 403, { message: 'Нельзя подать заявку на собственную сессию.' });
+    if (applications.some((entry) => entry.userId === user.id && entry.sessionId === session.id))
+      return send(res, 409, { message: 'Ты уже отправил заявку на эту сессию.' });
+    const application = {
+      id: nextApplicationId++,
+      sessionId: session.id,
+      userId: user.id,
+      userName: user.username,
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+    };
+    applications.unshift(application);
+    session.slots -= 1;
+    return send(res, 201, { ...application, message: 'Заявка отправлена мастеру.' });
+  }
+  if (parts[0] === 'sessions' && parts[2] === 'applications' && method === 'PATCH') {
+    const user = requireUser(req, res);
+    if (!user) return;
+    const session = sessions.find((item) => String(item.id) === parts[1]);
+    const application = applications.find(
+      (entry) => String(entry.id) === parts[3] && String(entry.sessionId) === parts[1],
+    );
+    if (!session || !application) return send(res, 404, { message: 'Заявка не найдена.' });
+    if (user.role !== 'admin' && (user.role !== 'master' || session.masterId !== user.id))
+      return send(res, 403, { message: 'Управлять заявками может только мастер этой сессии.' });
+    if (application.status !== 'pending')
+      return send(res, 409, { message: 'Эта заявка уже обработана.' });
+    const { status } = await readBody(req);
+    if (!['accepted', 'rejected'].includes(status))
+      return send(res, 400, { message: 'Выбери принятие или отклонение заявки.' });
+    application.status = status;
+    application.updatedAt = new Date().toISOString();
+    if (status === 'rejected') session.slots = Math.min(session.capacity || 4, session.slots + 1);
+    return send(res, 200, application);
+  }
+  if (parts[0] === 'admin' && parts[1] === 'sessions' && method === 'GET') {
+    const user = requireUser(req, res);
+    if (!user) return;
+    if (user.role !== 'admin')
+      return send(res, 403, { message: 'Доступ только для администратора.' });
+    return send(
+      res,
+      200,
+      sessions.map((session) => ({
+        ...session,
+        applicationCount: applications.filter((entry) => entry.sessionId === session.id).length,
+      })),
+    );
+  }
+  if (
+    parts[0] === 'admin' &&
+    parts[1] === 'sessions' &&
+    parts[3] === 'status' &&
+    method === 'PATCH'
+  ) {
+    const user = requireUser(req, res);
+    if (!user) return;
+    if (user.role !== 'admin')
+      return send(res, 403, { message: 'Доступ только для администратора.' });
+    const session = sessions.find((item) => String(item.id) === parts[2]);
+    if (!session) return send(res, 404, { message: 'Сессия не найдена.' });
+    const { status } = await readBody(req);
+    if (!['open', 'closed'].includes(status))
+      return send(res, 400, { message: 'Статус должен быть открытым или закрытым.' });
+    session.status = status;
+    return send(res, 200, session);
+  }
+
+  if (parts.join('/') === 'support/tickets' && method === 'GET') {
+    const user = requireUser(req, res);
+    if (!user) return;
+    const visibleTickets = supportTickets.filter(
+      (ticket) => isStaff(user) || ticket.userId === user.id,
+    );
+    return send(
+      res,
+      200,
+      visibleTickets.map((ticket) => ({
+        ...ticket,
+        messages: undefined,
+        latestMessage: ticket.messages.at(-1)?.text || '',
+      })),
+    );
+  }
+  if (parts.join('/') === 'support/tickets' && method === 'POST') {
+    const user = requireUser(req, res);
+    if (!user) return;
+    const body = await readBody(req);
+    const subject = String(body.subject || '').trim();
+    const message = String(body.message || '').trim();
+    if (!subject || !message) return send(res, 400, { message: 'Укажи тему и опиши проблему.' });
+    if (subject.length > 100 || message.length > 2000)
+      return send(res, 400, { message: 'Тема: до 100 символов, сообщение: до 2000.' });
+    const ticket = {
+      id: nextTicketId++,
+      userId: user.id,
+      userName: user.username,
+      subject,
+      status: 'waiting_operator',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      messages: [
+        {
+          id: crypto.randomUUID(),
+          authorId: user.id,
+          authorName: user.username,
+          authorRole: 'user',
+          text: message,
+          createdAt: new Date().toISOString(),
+        },
+      ],
+    };
+    supportTickets.unshift(ticket);
+    return send(res, 201, ticket);
+  }
+  if (parts[0] === 'support' && parts[1] === 'tickets' && parts.length === 3 && method === 'GET') {
+    const user = requireUser(req, res);
+    if (!user) return;
+    const ticket = supportTickets.find((entry) => String(entry.id) === parts[2]);
+    if (!ticket) return send(res, 404, { message: 'Обращение не найдено.' });
+    if (!isStaff(user) && ticket.userId !== user.id)
+      return send(res, 403, { message: 'Это обращение принадлежит другому пользователю.' });
+    return send(res, 200, ticket);
+  }
+  if (
+    parts[0] === 'support' &&
+    parts[1] === 'tickets' &&
+    parts[3] === 'messages' &&
+    method === 'POST'
+  ) {
+    const user = requireUser(req, res);
+    if (!user) return;
+    const ticket = supportTickets.find((entry) => String(entry.id) === parts[2]);
+    if (!ticket) return send(res, 404, { message: 'Обращение не найдено.' });
+    if (!isStaff(user) && ticket.userId !== user.id)
+      return send(res, 403, { message: 'Это обращение принадлежит другому пользователю.' });
+    if (ticket.status === 'closed')
+      return send(res, 409, { message: 'Обращение закрыто. Создай новое, если нужна помощь.' });
+    const text = String((await readBody(req)).message || '').trim();
+    if (!text) return send(res, 400, { message: 'Напиши сообщение.' });
+    if (text.length > 2000)
+      return send(res, 400, { message: 'Сообщение должно быть короче 2000 символов.' });
+    const message = {
+      id: crypto.randomUUID(),
+      authorId: user.id,
+      authorName: user.username,
+      authorRole: isStaff(user) ? 'operator' : 'user',
+      text,
+      createdAt: new Date().toISOString(),
+    };
+    ticket.messages.push(message);
+    ticket.updatedAt = message.createdAt;
+    ticket.status = isStaff(user) ? 'waiting_user' : 'waiting_operator';
+    return send(res, 201, ticket);
+  }
+  if (
+    parts[0] === 'support' &&
+    parts[1] === 'tickets' &&
+    parts[3] === 'status' &&
+    method === 'PATCH'
+  ) {
+    const user = requireUser(req, res);
+    if (!user) return;
+    if (!isStaff(user)) return send(res, 403, { message: 'Доступ только для оператора.' });
+    const ticket = supportTickets.find((entry) => String(entry.id) === parts[2]);
+    if (!ticket) return send(res, 404, { message: 'Обращение не найдено.' });
+    const { status } = await readBody(req);
+    if (!['waiting_operator', 'closed'].includes(status))
+      return send(res, 400, { message: 'Недопустимый статус обращения.' });
+    ticket.status = status;
+    ticket.updatedAt = new Date().toISOString();
+    return send(res, 200, ticket);
   }
 
   if (parts.join('/') === 'notes') {
@@ -499,7 +774,8 @@ async function route(req, res) {
   return send(res, 404, { message: 'Маршрут API не найден.' });
 }
 
-function createServer() {
+function createServer(options = {}) {
+  bootstrapStaff(options);
   return http.createServer((req, res) => {
     route(req, res).catch((error) => {
       if (!res.headersSent)

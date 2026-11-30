@@ -4,9 +4,13 @@ const { createServer } = require('./server');
 
 let server;
 let baseUrl;
+const adminEmail = 'operator@arcanedice.test';
+const adminPassword = 'test-operator-password-42';
 
 before(async () => {
-  server = createServer();
+  server = createServer({
+    admin: { email: adminEmail, password: adminPassword, username: 'Оператор теста' },
+  });
   await new Promise((resolve, reject) => {
     server.once('error', reject);
     server.listen(0, '127.0.0.1', resolve);
@@ -35,7 +39,7 @@ async function request(path, { token, ...options } = {}) {
 }
 
 test('ArcaneDice API end-to-end demo flows', async (t) => {
-  await t.test('health, categories, popular entries, search and article details', async () => {
+  await t.test('health, categories, featured entries, search and article details', async () => {
     const health = await request('/');
     assert.equal(health.response.status, 200);
     assert.equal(health.data.service, 'ArcaneDice API');
@@ -46,9 +50,9 @@ test('ArcaneDice API end-to-end demo flows', async (t) => {
       ['races', 'classes', 'spells', 'rules'],
     );
 
-    const popular = await request('/api/directory/popular');
-    assert.equal(popular.data.popularRaces.length, 3);
-    assert.equal(popular.data.popularClasses[0].name, 'Воин');
+    const featured = await request('/api/directory/featured');
+    assert.equal(featured.data.featuredRaces.length, 3);
+    assert.equal(featured.data.featuredClasses[0].name, 'Воин');
 
     const search = await request('/api/directory/search?q=волшебник&category=classes');
     assert.equal(search.data.length, 1);
@@ -56,7 +60,8 @@ test('ArcaneDice API end-to-end demo flows', async (t) => {
 
     const article = await request('/api/directory/races/elf');
     assert.equal(article.data.name, 'Эльф');
-    assert.equal(article.data.authorId, 'arcanedice-team');
+    assert.equal(Object.hasOwn(article.data, 'views'), false);
+    assert.equal(Object.hasOwn(article.data, 'authorId'), false);
     assert.equal((await request('/api/directory/races/missing')).response.status, 404);
   });
 
@@ -73,6 +78,20 @@ test('ArcaneDice API end-to-end demo flows', async (t) => {
     });
     assert.equal(registration.response.status, 200);
     assert.ok(registration.data.token);
+    assert.equal(
+      (
+        await request('/api/auth/register', {
+          method: 'POST',
+          body: JSON.stringify({
+            username: 'Самозваный админ',
+            email: `admin-${Date.now()}@example.test`,
+            password: 'test-password-42',
+            role: 'admin',
+          }),
+        })
+      ).response.status,
+      400,
+    );
     const token = registration.data.token;
     assert.equal(token.split('.').length, 3);
     assert.equal(
@@ -116,6 +135,7 @@ test('ArcaneDice API end-to-end demo flows', async (t) => {
   });
 
   await t.test('session applications, role restrictions, XP and level-seven notes', async () => {
+    assert.deepEqual((await request('/api/sessions')).data, []);
     const player = await request('/api/auth/register', {
       method: 'POST',
       body: JSON.stringify({
@@ -126,28 +146,6 @@ test('ArcaneDice API end-to-end demo flows', async (t) => {
       }),
     });
     const playerToken = player.data.token;
-    const session = (await request('/api/sessions')).data[0];
-    assert.ok(session.id);
-    assert.equal(
-      (
-        await request(`/api/sessions/${session.id}/apply`, {
-          token: playerToken,
-          method: 'POST',
-          body: '{}',
-        })
-      ).response.status,
-      201,
-    );
-    assert.equal(
-      (
-        await request(`/api/sessions/${session.id}/apply`, {
-          token: playerToken,
-          method: 'POST',
-          body: '{}',
-        })
-      ).response.status,
-      409,
-    );
     assert.equal((await request('/api/notes', { token: playerToken })).response.status, 403);
 
     const master = await request('/api/auth/register', {
@@ -187,6 +185,118 @@ test('ArcaneDice API end-to-end demo flows', async (t) => {
     assert.equal(created.response.status, 201);
     assert.equal(created.data.masterName, 'Мастер');
     assert.equal(created.data.masterId, master.data.user.id);
+    assert.equal(created.data.slots, 4);
+
+    assert.equal(
+      (
+        await request(`/api/sessions/${created.data.id}/apply`, {
+          token: playerToken,
+          method: 'POST',
+          body: '{}',
+        })
+      ).response.status,
+      201,
+    );
+    assert.equal((await request('/api/sessions')).data[0].slots, 3);
+    const playerApplications = await request('/api/sessions/applications', { token: playerToken });
+    assert.equal(playerApplications.data[0].status, 'pending');
+    const masterApplications = await request('/api/sessions/applications', { token: masterToken });
+    assert.equal(masterApplications.data[0].userName, 'Искатель');
+    const unauthorizedDecision = await request(
+      `/api/sessions/${created.data.id}/applications/${masterApplications.data[0].id}`,
+      { token: playerToken, method: 'PATCH', body: JSON.stringify({ status: 'accepted' }) },
+    );
+    assert.equal(unauthorizedDecision.response.status, 403);
+    const accepted = await request(
+      `/api/sessions/${created.data.id}/applications/${masterApplications.data[0].id}`,
+      { token: masterToken, method: 'PATCH', body: JSON.stringify({ status: 'accepted' }) },
+    );
+    assert.equal(accepted.data.status, 'accepted');
+
+    const secondPlayer = await request('/api/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({
+        username: 'Ещё один игрок',
+        email: `player3-${Date.now()}@example.test`,
+        password: 'test-password-42',
+        role: 'player',
+      }),
+    });
+    const secondApplication = await request(`/api/sessions/${created.data.id}/apply`, {
+      token: secondPlayer.data.token,
+      method: 'POST',
+      body: '{}',
+    });
+    const rejected = await request(
+      `/api/sessions/${created.data.id}/applications/${secondApplication.data.id}`,
+      { token: masterToken, method: 'PATCH', body: JSON.stringify({ status: 'rejected' }) },
+    );
+    assert.equal(rejected.data.status, 'rejected');
+    assert.equal((await request('/api/sessions')).data[0].slots, 3);
+
+    const adminLogin = await request('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email: adminEmail, password: adminPassword }),
+    });
+    assert.equal(adminLogin.data.user.role, 'admin');
+    const adminToken = adminLogin.data.token;
+    const adminSessions = await request('/api/admin/sessions', { token: adminToken });
+    assert.equal(adminSessions.data.length, 1);
+    assert.equal(adminSessions.data[0].applicationCount, 2);
+    assert.equal(
+      (await request('/api/admin/sessions', { token: playerToken })).response.status,
+      403,
+    );
+
+    const ticket = await request('/api/support/tickets', {
+      token: playerToken,
+      method: 'POST',
+      body: JSON.stringify({ subject: 'Не открывается стол', message: 'Проверьте, пожалуйста.' }),
+    });
+    assert.equal(ticket.response.status, 201);
+    assert.equal((await request('/api/support/tickets', { token: masterToken })).data.length, 0);
+    const operatorQueue = await request('/api/support/tickets', { token: adminToken });
+    assert.equal(operatorQueue.data.length, 1);
+    const operatorReply = await request(`/api/support/tickets/${ticket.data.id}/messages`, {
+      token: adminToken,
+      method: 'POST',
+      body: JSON.stringify({ message: 'Исправили, попробуйте ещё раз.' }),
+    });
+    assert.equal(operatorReply.data.status, 'waiting_user');
+    const customerThread = await request(`/api/support/tickets/${ticket.data.id}`, {
+      token: playerToken,
+    });
+    assert.equal(customerThread.data.messages.at(-1).authorRole, 'operator');
+    assert.equal(
+      (await request(`/api/support/tickets/${ticket.data.id}`, { token: masterToken })).response
+        .status,
+      403,
+    );
+    await request(`/api/support/tickets/${ticket.data.id}/status`, {
+      token: adminToken,
+      method: 'PATCH',
+      body: JSON.stringify({ status: 'closed' }),
+    });
+    assert.equal(
+      (
+        await request(`/api/support/tickets/${ticket.data.id}/messages`, {
+          token: playerToken,
+          method: 'POST',
+          body: JSON.stringify({ message: 'Спасибо.' }),
+        })
+      ).response.status,
+      409,
+    );
+    assert.equal(
+      (
+        await request(`/api/sessions/${created.data.id}/apply`, {
+          token: playerToken,
+          method: 'POST',
+          body: '{}',
+        })
+      ).response.status,
+      409,
+    );
 
     const levelUp = await request('/api/users/me/xp', {
       token: masterToken,
